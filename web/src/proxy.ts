@@ -1,27 +1,13 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { type NextRequest, NextResponse } from "next/server";
 
-import { isValidAdminBypassToken } from "@/lib/auth/adminBypass";
-import { ADMIN_BYPASS_QUERY_PARAM } from "@/lib/auth/adminBypassConstants";
-
-const isProtectedRoute = createRouteMatcher(["/admin(.*)"]);
-
-export default clerkMiddleware(async (auth, request) => {
-  if (!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY || !process.env.CLERK_SECRET_KEY) {
-    return;
+export function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === "/api" || request.nextUrl.pathname.startsWith("/api/")) {
+    return new NextResponse(null, { status: 404 });
   }
 
-  if (isProtectedRoute(request)) {
-    if (isValidAdminBypassToken(request.nextUrl.searchParams.get(ADMIN_BYPASS_QUERY_PARAM))) {
-      return;
-    }
-
-    await auth.protect();
-  }
-});
+  return NextResponse.redirect(new URL("/", request.url));
+}
 
 export const config = {
-  matcher: [
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
-    "/(api|trpc)(.*)",
-  ],
+  matcher: ["/admin/:path*", "/api/:path*", "/unauthorized"],
 };
